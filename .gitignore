@@ -1,0 +1,6 @@
+# the raw data ignored, too heavy
+# shall be downloaded by Makefile when `make getdata`ed.
+
+data
+data/
+
