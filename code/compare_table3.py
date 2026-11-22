@@ -87,8 +87,10 @@ def compare(ours, paper):
 
 # each row is a list of cells: the row name and 8 numbers
 rows = []
-rows.append(["row", "left: users", "left: mean", "left: stdev", "stayed: users", "stayed: mean before",
-             "stayed: stdev before", "stayed: mean after", "stayed: stdev after"])
+# the column titles are split over two header rows
+rows.append(["", "left:", "left:", "left:", "stayed:", "stayed:", "stayed:", "stayed:", "stayed:"])
+rows.append(["row", "users", "mean", "stdev", "users", "mean before", "stdev before", "mean after", "stdev after"])
+HEADER_ROWS = 2
 
 for name in PAPER:
     if name not in members:     # a row we cannot rebuild from the dataset
@@ -132,7 +134,7 @@ for row in rows:
     for column in range(len(row)):
         padded.append(row[column].ljust(widths[column]))    # ljust adds spaces on the right
     lines.append("| " + " | ".join(padded) + " |")
-    if len(lines) == 1:     # the line under the header
+    if len(lines) == HEADER_ROWS:     # the line under the two header rows
         lines.append("|" + "|".join("-" * (width + 2) for width in widths) + "|")
 
 output_file = open("output/table3.md", "w")
