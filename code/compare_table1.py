@@ -65,8 +65,10 @@ for author in comments_before:
 # work out our numbers for every row and put them next to the paper's
 # (each row is a list of 7 cells: the row name and 6 numbers)
 rows = []
-rows.append(["row", "core users", "IN-BEFORE comments", "OUT-BEFORE users",
-             "OUT-BEFORE comments", "OUT-AFTER users", "OUT-AFTER comments"])
+# the column titles are split over two header rows
+rows.append(["", "IN-BEFORE", "IN-BEFORE", "OUT-BEFORE", "OUT-BEFORE", "OUT-AFTER", "OUT-AFTER"])
+rows.append(["row", "core users", "comments", "users", "comments", "users", "comments"])
+HEADER_ROWS = 2
 
 for name in PAPER:
     # not in the released data (see the note above)
@@ -128,7 +130,7 @@ for row in rows:
     for column in range(7):
         padded.append(row[column].ljust(widths[column]))    # ljust adds spaces on the right
     lines.append("| " + " | ".join(padded) + " |")
-    if len(lines) == 1:     # the line under the header
+    if len(lines) == HEADER_ROWS:     # the line under the two header rows
         lines.append("|" + "|".join("-" * (width + 2) for width in widths) + "|")
 
 output_file = open("output/table1_compare.md", "w")
