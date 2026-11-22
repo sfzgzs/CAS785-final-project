@@ -53,25 +53,25 @@ for row in csv.DictReader(input_file):
         inside_comments[name] += count
 input_file.close()
 
-# We reproduce the paper's toxicity results (Tables 3 and 4) and the banned rows of Table 1.
-# The per-subreddit baseline rows of Table 1 cannot be rebuilt, because the released data
-# does not include comments inside r/askreddit, r/worldnews and r/politics.
-# So those rows are written as "-", and the baseline total is every baseline user.
+# note: we reproduce the paper's toxicity results (Tables 3 and 4) and the banned rows of Table 1.
+# the per-subreddit baseline rows of Table 1 cannot be rebuilt, because the released data
+# does not include comments inside r/askreddit, r/worldnews and r/politics:
+# those rows are "-", and the baseline total is every baseline user
 members["baseline total"] = set()
 for author in comments_before:
     if author[0] == "baseline":
         members["baseline total"].add(author)
 
 # work out our numbers for every row and put them next to the paper's
-# (each row is a list of 7 cells: the row name and 6 numbers)
+# ``rows'' list: one list of 7 cells per row (<row name>, then the 6 numbers)
 rows = []
-# the column titles are split over two header rows
+# column titles split over 2 header rows
 rows.append(["", "IN-BEFORE", "IN-BEFORE", "OUT-BEFORE", "OUT-BEFORE", "OUT-AFTER", "OUT-AFTER"])
 rows.append(["row", "core users", "comments", "users", "comments", "users", "comments"])
 HEADER_ROWS = 2
 
 for name in PAPER:
-    # not in the released data (see the note above)
+    # not in the released data (see note above)
     if name in ["askreddit", "worldnews", "politics"]:
         rows.append([name, "-", "-", "-", "-", "-", "-"])
         continue
@@ -115,8 +115,7 @@ for name in PAPER:
 
     rows.append([name] + cells)
 
-# make every column as wide as its longest cell, filling the rest with spaces,
-# so the columns line up when the table is read as plain text
+# ``widths'' list: width of each column = its longest cell (so the columns line up as plain text)
 widths = []
 for column in range(7):
     longest = 0
@@ -128,9 +127,9 @@ lines = []
 for row in rows:
     padded = []
     for column in range(7):
-        padded.append(row[column].ljust(widths[column]))    # ljust adds spaces on the right
+        padded.append(row[column].ljust(widths[column]))    # ljust: fills with spaces on the right
     lines.append("| " + " | ".join(padded) + " |")
-    if len(lines) == HEADER_ROWS:     # the line under the two header rows
+    if len(lines) == HEADER_ROWS:     # dashes line under the header rows
         lines.append("|" + "|".join("-" * (width + 2) for width in widths) + "|")
 
 output_file = open("output/table1_compare.md", "w")

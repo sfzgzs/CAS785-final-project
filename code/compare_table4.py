@@ -119,10 +119,10 @@ baseline_left, baseline_stayed = split_users("baseline total")
 baseline_change_per_user = change_per_user(baseline_stayed)
 baseline_change_per_comment = change_per_comment(baseline_stayed)
 
-# each row is a list of cells: the row name and 6 numbers
-# the column titles are long, so they are split over three header rows
+# ``rows'' list: one list of 7 cells per row (<row name>, then the 6 numbers)
+# column titles are long: split over 3 header rows
 rows = []
-# (in the paper, ABA = users who left, BEF / AFT = users who stayed, before / after the ban)
+# paper's names: ABA = users who left, BEF / AFT = users who stayed, before / after the ban
 rows.append(["", "mean toxicity", "effect of the", "effect of the", "effect of the", "toxicity stdev", "toxicity stdev"])
 rows.append(["", "before ban:", "ban (DiD): ours,", "ban (DiD): ours,", "ban (DiD):", "before ban:", "of stayed:"])
 rows.append(["row", "diff: stayed - left", "every user once", "every comment once", "paper", "diff: stayed - left", "diff: after - before"])
@@ -158,8 +158,7 @@ for name in PAPER:
                  compare(stdev_aba_vs_bef, paper[2]),
                  compare(stdev_bef_vs_aft, paper[3])])
 
-# make every column as wide as its longest cell, filling the rest with spaces,
-# so the columns line up when the table is read as plain text
+# ``widths'' list: width of each column = its longest cell (so the columns line up as plain text)
 widths = []
 for column in range(len(rows[0])):
     longest = 0
@@ -171,9 +170,9 @@ lines = []
 for row in rows:
     padded = []
     for column in range(len(row)):
-        padded.append(row[column].ljust(widths[column]))    # ljust adds spaces on the right
+        padded.append(row[column].ljust(widths[column]))    # ljust: fills with spaces on the right
     lines.append("| " + " | ".join(padded) + " |")
-    if len(lines) == HEADER_ROWS:     # the line under the header rows
+    if len(lines) == HEADER_ROWS:     # dashes line under the header rows
         lines.append("|" + "|".join("-" * (width + 2) for width in widths) + "|")
 
 output_file = open("output/table4.md", "w")

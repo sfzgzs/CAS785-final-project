@@ -85,9 +85,9 @@ def compare(ours, paper):
     return cell(ours) + " / " + cell(paper)
 
 
-# each row is a list of cells: the row name and 8 numbers
+# ``rows'' list: one list of 9 cells per row (<row name>, then the 8 numbers)
 rows = []
-# the column titles are split over two header rows
+# column titles split over 2 header rows
 rows.append(["", "left:", "left:", "left:", "stayed:", "stayed:", "stayed:", "stayed:", "stayed:"])
 rows.append(["row", "users", "mean", "stdev", "users", "mean before", "stdev before", "mean after", "stdev after"])
 HEADER_ROWS = 2
@@ -119,8 +119,7 @@ for name in PAPER:
         cells.append(compare(ours[i], PAPER[name][i]))
     rows.append([name] + cells)
 
-# make every column as wide as its longest cell, filling the rest with spaces,
-# so the columns line up when the table is read as plain text
+# ``widths'' list: width of each column = its longest cell (so the columns line up as plain text)
 widths = []
 for column in range(len(rows[0])):
     longest = 0
@@ -132,9 +131,9 @@ lines = []
 for row in rows:
     padded = []
     for column in range(len(row)):
-        padded.append(row[column].ljust(widths[column]))    # ljust adds spaces on the right
+        padded.append(row[column].ljust(widths[column]))    # ljust: fills with spaces on the right
     lines.append("| " + " | ".join(padded) + " |")
-    if len(lines) == HEADER_ROWS:     # the line under the two header rows
+    if len(lines) == HEADER_ROWS:     # dashes line under the header rows
         lines.append("|" + "|".join("-" * (width + 2) for width in widths) + "|")
 
 output_file = open("output/table3.md", "w")
