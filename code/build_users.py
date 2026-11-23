@@ -1,27 +1,52 @@
 import csv
 import json
 import os
+from datetime import datetime, timezone
 
 PATH = "data/zenodo_14034510/"
 FOLDERS = ["in-before", "out-before", "out-after", "baseline-before", "baseline-after"]
 
-# in all the dictionaries below:
+# weeks are counted from the first day of the data (Dec 1, 2019): days 0-6 are week 0, days 7-13 week 1, ...
+FIRST_DAY = datetime(2019, 12, 1, tzinfo=timezone.utc)
+
 # <group>  either the string "baseline" or "banned" (based on the folder the data comes from)
 # <author>  author's id from the field "author" in the data record
 # <subreddit>  subreddit's name from the field "subreddit" in the data record
 
-# ``comments_count_before'' dictionary: (<group>, <author>) -> the number of comments of <author> before the ban
-comments_count_before = {}
 
-# ``total_toxicity_before'' dictionary: (<group>, <author>) -> the sum of the toxicity of comments of <author> before the ban
-# (divided by the number of comments at the end, to get the average)
-total_toxicity_before = {}
+# ``User'': running totals for one author, over their comments outside the banned subreddits
+# (the averages are worked out at the end, from the totals)
+class User:
+    def __init__(self):
+        self.comments_count_before = 0
+        self.total_toxicity_before = 0.0    # sum of the toxicity of the comments before the ban
+        self.total_score_before = 0         # sum of the scores of the comments before the ban
+        self.weeks_before = set()           # weeks with a comment before the ban (a set keeps each week only once)
+        self.subreddits_before = set()      # subreddits commented in before the ban
+        self.comments_count_after = 0
+        self.total_toxicity_after = 0.0     # sum of the toxicity of the comments after the ban
 
-# ``comments_count_after'' dictionary: (<group>, <author>) -> the number of comments of <author> after the ban
-comments_count_after = {}
+    # average toxicity before the ban ("" if no comments before)
+    def average_toxicity_before(self):
+        if self.comments_count_before == 0:
+            return ""
+        return self.total_toxicity_before / self.comments_count_before
 
-# ``total_toxicity_after'' dictionary: (<group>, <author>) -> the sum of the toxicity of comments of <author> after the ban
-total_toxicity_after = {}
+    # average score before the ban ("" if no comments before)
+    def average_score_before(self):
+        if self.comments_count_before == 0:
+            return ""
+        return self.total_score_before / self.comments_count_before
+
+    # average toxicity after the ban ("" if no comments after: this user left)
+    def average_toxicity_after(self):
+        if self.comments_count_after == 0:
+            return ""
+        return self.total_toxicity_after / self.comments_count_after
+
+
+# ``users'' dictionary: (<group>, <author>) -> User
+users = {}
 
 # ``subreddit_comments_count'' dictionary: (<group>, <author>, <subreddit>) -> comments count inside that subreddit before the ban
 subreddit_comments_count = {}
@@ -56,20 +81,26 @@ for folder in FOLDERS:
                 continue
 
             author = (group, comment["author"])
+            if author not in users:
+                users[author] = User()
+            user = users[author]
+
             if period == "before":
-                comments_count_before[author] = comments_count_before.get(author, 0) + 1
-                total_toxicity_before[author] = total_toxicity_before.get(author, 0.0) + comment["toxicity"]
+                user.comments_count_before += 1
+                user.total_toxicity_before += comment["toxicity"]
+                user.total_score_before += comment["score"]
+
+                # the field "time" is in seconds since 1970 (Unix time): turn it into a date first (UTC, like FIRST_DAY)
+                date = datetime.fromtimestamp(comment["time"], timezone.utc)
+                week = (date - FIRST_DAY).days // 7     # // : division without the decimals
+                user.weeks_before.add(week)
+                user.subreddits_before.add(subreddit)
             else:
-                comments_count_after[author] = comments_count_after.get(author, 0) + 1
-                total_toxicity_after[author] = total_toxicity_after.get(author, 0.0) + comment["toxicity"]
+                user.comments_count_after += 1
+                user.total_toxicity_after += comment["toxicity"]
         myfile.close()
 
     print("done:", folder)
-
-# ``authors'' is the set of all authors who appear before or after the ban
-authors = set(comments_count_before)
-authors.update(comments_count_after)
-
 
 os.makedirs("output", exist_ok=True)
 
@@ -77,28 +108,26 @@ os.makedirs("output", exist_ok=True)
 output_file = open("output/users.csv", "w", newline="")
 writer = csv.writer(output_file)
 writer.writerow(["group", "user", "comments_count_before", "average_toxicity_before",
+                 "weeks_active_before", "subreddits_count_before", "average_score_before",
                  "comments_count_after", "average_toxicity_after"])
 
-for author in authors:
-    group, user = author
-    count_before = comments_count_before.get(author, 0)
-    count_after = comments_count_after.get(author, 0)
+for author in users:
+    group, name = author
+    user = users[author]
 
-    if count_before > 0:
-        average_toxicity_before = total_toxicity_before[author] / count_before
+    if user.comments_count_before > 0:
+        weeks_active_before = len(user.weeks_before)
+        subreddits_count_before = len(user.subreddits_before)
     else:
-        average_toxicity_before = ""    # no comments before
+        weeks_active_before = ""    # no comments before
+        subreddits_count_before = ""
 
-    if count_after > 0:
-        average_toxicity_after = total_toxicity_after[author] / count_after
-    else:
-        average_toxicity_after = ""     # no comments after: this user left
-
-    writer.writerow([group, user, count_before, average_toxicity_before,
-                     count_after, average_toxicity_after])
+    writer.writerow([group, name, user.comments_count_before, user.average_toxicity_before(),
+                     weeks_active_before, subreddits_count_before, user.average_score_before(),
+                     user.comments_count_after, user.average_toxicity_after()])
 
 output_file.close()
-print("number of users:", len(authors))
+print("number of users:", len(users))
 
 # helper table 2 (output/subreddits.csv): one row per (author, subreddit they belong to)
 output_file = open("output/subreddits.csv", "w", newline="")
@@ -106,8 +135,8 @@ writer = csv.writer(output_file)
 writer.writerow(["group", "user", "subreddit", "comments_count"])
 
 for key in subreddit_comments_count:
-    group, user, subreddit = key
-    writer.writerow([group, user, subreddit, subreddit_comments_count[key]])
+    group, name, subreddit = key
+    writer.writerow([group, name, subreddit, subreddit_comments_count[key]])
 
 output_file.close()
 print("user-subreddit pairs:", len(subreddit_comments_count))
