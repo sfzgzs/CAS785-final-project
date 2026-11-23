@@ -1,6 +1,7 @@
 import csv
 
 from user import load_user_stats
+from utils import format_table
 
 # Cima et al. (2025), Table 1. For each row:
 # [core users, IN-BEFORE comments, OUT-BEFORE users, OUT-BEFORE comments, OUT-AFTER users, OUT-AFTER comments]
@@ -114,24 +115,9 @@ for name in PAPER:
 
     rows.append([name] + cells)
 
-# ``widths'' list: width of each column = its longest cell (so the columns line up as plain text)
-widths = []
-for column in range(7):
-    longest = 0
-    for row in rows:
-        longest = max(longest, len(row[column]))
-    widths.append(longest)
-
-lines = []
-for row in rows:
-    padded = []
-    for column in range(7):
-        padded.append(row[column].ljust(widths[column]))    # ljust: fills with spaces on the right
-    lines.append("| " + " | ".join(padded) + " |")
-    if len(lines) == HEADER_ROWS:     # dashes line under the header rows
-        lines.append("|" + "|".join("-" * (width + 2) for width in widths) + "|")
+table = format_table(rows, HEADER_ROWS)
 
 output_file = open("output/table1_compare.md", "w")
-output_file.write("Each cell: ours / paper; one number = same as the paper; \"n (+1)\" = paper n, ours n + 1; - = not in the released data\n\n" + "\n".join(lines) + "\n")
+output_file.write("Each cell: ours / paper; one number = same as the paper; \"n (+1)\" = paper n, ours n + 1; - = not in the released data\n\n" + table + "\n")
 output_file.close()
-print("\n".join(lines))
+print(table)

@@ -2,6 +2,7 @@ import csv
 import statistics
 
 from user import load_user_stats
+from utils import format_table
 
 # Cima et al. (2025), Table 4. for each row:
 # [mean: ABA vs. BEF, mean: BEF vs. AFT (DiD), stdev: ABA vs. BEF, stdev: BEF vs. AFT]
@@ -159,24 +160,9 @@ for name in PAPER:
                  compare(stdev_aba_vs_bef, paper[2]),
                  compare(stdev_bef_vs_aft, paper[3])])
 
-# ``widths'' list: width of each column = its longest cell (so the columns line up as plain text)
-widths = []
-for column in range(len(rows[0])):
-    longest = 0
-    for row in rows:
-        longest = max(longest, len(row[column]))
-    widths.append(longest)
-
-lines = []
-for row in rows:
-    padded = []
-    for column in range(len(row)):
-        padded.append(row[column].ljust(widths[column]))    # ljust: fills with spaces on the right
-    lines.append("| " + " | ".join(padded) + " |")
-    if len(lines) == HEADER_ROWS:     # dashes line under the header rows
-        lines.append("|" + "|".join("-" * (width + 2) for width in widths) + "|")
+table = format_table(rows, HEADER_ROWS)
 
 output_file = open("output/table4.md", "w")
-output_file.write("Each cell: ours / paper; one number = same as the paper (the DiD columns are shown separately); - = not in the released data\n\n" + "\n".join(lines) + "\n")
+output_file.write("Each cell: ours / paper; one number = same as the paper (the DiD columns are shown separately); - = not in the released data\n\n" + table + "\n")
 output_file.close()
-print("\n".join(lines))
+print(table)
