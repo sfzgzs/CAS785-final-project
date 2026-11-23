@@ -165,7 +165,3 @@ def load_user_stats():
     input_file.close()
     return users
 
-
-# only when this file is run directly (python3 code/user.py), not when another script imports it
-if __name__ == "__main__":
-    save_user_stats()

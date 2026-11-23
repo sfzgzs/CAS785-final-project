@@ -57,10 +57,10 @@ data/zenodo_14034510/in-before: data/zenodo_14034510/in-before.zip
 	touch data/zenodo_14034510/in-before
 
 # ---------- per-user tables ----------
-# user.py writes both files at once (``&:''), so if either one is missing,
-# or the script or the data changed, it runs again
-output/user_stats.csv output/subreddits.csv &: code/user.py data/zenodo_14034510/out-before data/zenodo_14034510/out-after data/zenodo_14034510/baseline-before data/zenodo_14034510/baseline-after data/zenodo_14034510/in-before
-	python3 code/user.py
+# save_user_stats.py writes both files at once (``&:''), so if either one is missing,
+# or the code or the data changed, it runs again
+output/user_stats.csv output/subreddits.csv &: code/save_user_stats.py code/user.py data/zenodo_14034510/out-before data/zenodo_14034510/out-after data/zenodo_14034510/baseline-before data/zenodo_14034510/baseline-after data/zenodo_14034510/in-before
+	python3 code/save_user_stats.py
 
 # ---------- comparison with the paper ----------
 output/table1_compare.md: code/compare_table1.py code/user.py output/user_stats.csv output/subreddits.csv
