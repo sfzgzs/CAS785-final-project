@@ -13,7 +13,7 @@ from user import CHARACTERISTICS, get_characteristic_value, load_user_stats
 #   M2     optimal: the pairs with the smallest total distance, each control used once
 #   reuse  each banned user takes the closest control, even if it was taken already
 #          (with reuse, greedy and optimal give the same pairs)
-# writes output/matches.csv: one row per (procedure, banned user, control)
+# writes output/matches.csv: one row per (matching method, banned user, control)
 #
 # in the whole file:
 # <banned_position>  position of a banned user in ``banned_users'' (= a row of ``distances'')
@@ -112,22 +112,22 @@ covariance = numpy.cov(all_table, rowvar=False)               # rowvar=False: co
 inverse_covariance = numpy.linalg.inv(covariance)             # inv: the inverse of a matrix
 distances = cdist(banned_table, pool_table, metric="mahalanobis", VI=inverse_covariance)
 
-# ``matches'' dictionary: procedure -> ``controls'' list (<banned_position> -> <control_position>)
+# ``matches'' dictionary: matching method -> ``controls'' list (<banned_position> -> <control_position>)
 matches = {
     "M1": match_m1(distances),
     "M2": match_m2(distances),
     "reuse": match_with_reuse(distances),
 }
 
-# matches saved in (output/matches.csv): one row per (procedure, banned user, their control)
+# matches saved in (output/matches.csv): one row per (matching method, banned user, their control)
 output_file = open("output/matches.csv", "w", newline="")
 writer = csv.writer(output_file)
-writer.writerow(["procedure", "banned_user", "control_user", "distance"])
-for procedure in matches:
-    controls = matches[procedure]
+writer.writerow(["matching_method", "banned_user", "control_user", "distance"])
+for method in matches:
+    controls = matches[method]
     for banned_position in range(len(banned_users)):
         control_position = controls[banned_position]
-        writer.writerow([procedure, banned_users[banned_position].name, pool[control_position].name,
+        writer.writerow([method, banned_users[banned_position].name, pool[control_position].name,
                          distances[banned_position][control_position]])
 output_file.close()
 print(len(banned_users), "banned users matched from a pool of", len(pool), "controls: output/matches.csv")
