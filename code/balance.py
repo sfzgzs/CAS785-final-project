@@ -1,7 +1,7 @@
 import math
 import statistics
 
-from user import CHARACTERISTICS, get_values, load_user_stats
+from user import CHARACTERISTICS, get_characteristic_values, load_user_stats
 from utils import format_table
 
 # RQ1 for M0: before the ban, how similar are Cima et al.'s controls to the banned users?
@@ -19,8 +19,8 @@ for user in load_user_stats().values():     # .values(): the User objects of the
 
 rows = [["characteristic", "gap (banned - controls)", "balanced?"]]
 for characteristic_name, label in CHARACTERISTICS:
-    banned_values = get_values(banned_users, characteristic_name)
-    control_values = get_values(control_users, characteristic_name)
+    banned_values = get_characteristic_values(banned_users, characteristic_name)
+    control_values = get_characteristic_values(control_users, characteristic_name)
 
     pooled_sd = math.sqrt((statistics.variance(banned_values) + statistics.variance(control_values)) / 2)
     gap = (statistics.mean(banned_values) - statistics.mean(control_values)) / pooled_sd

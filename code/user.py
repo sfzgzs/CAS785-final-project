@@ -204,14 +204,19 @@ def load_user_stats():
     return users
 
 
+# the value of one characteristic for one user, log-scaled if it's a count (None if empty)
+def get_characteristic_value(user, attribute_name):
+    value = getattr(user, attribute_name)       # the attribute of <user> whose name is in <attribute_name>
+    if value is not None and attribute_name in LOG_SCALED:
+        value = math.log(1 + value)
+    return value
+
+
 # the values of one characteristic for a list of users (empty ones left out, e.g. no standard deviation with one comment)
-def get_values(users_list, attribute_name):
+def get_characteristic_values(users_list, attribute_name):
     values = []
     for user in users_list:
-        value = getattr(user, attribute_name)       # the attribute of <user> whose name is in <attribute_name>
-        if value is None:
-            continue
-        if attribute_name in LOG_SCALED:
-            value = math.log(1 + value)
-        values.append(value)
+        value = get_characteristic_value(user, attribute_name)
+        if value is not None:
+            values.append(value)
     return values
