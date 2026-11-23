@@ -1,6 +1,8 @@
 import csv
 import statistics
 
+from user import load_user_stats
+
 # Cima et al. (2025), Table 4. for each row:
 # [mean: ABA vs. BEF, mean: BEF vs. AFT (DiD), stdev: ABA vs. BEF, stdev: BEF vs. AFT]
 # ABA = users who left (before the ban), BEF / AFT = users who stayed, before / after the ban
@@ -32,21 +34,20 @@ PAPER = {
     "baseline total": [-0.025, None, 0.037, 0.007],
 }
 
-# read users.csv: (group, user) -> comments and average toxicity before / after the ban
+# read user_stats.csv: (group, user) -> comments and average toxicity before / after the ban
+users = load_user_stats()
 comments_before = {}
 comments_after = {}
 toxicity_before = {}
 toxicity_after = {}
-input_file = open("output/users.csv")
-for row in csv.DictReader(input_file):
-    author = (row["group"], row["user"])
-    comments_before[author] = int(row["comments_count_before"])
-    comments_after[author] = int(row["comments_count_after"])
-    if comments_before[author] > 0:
-        toxicity_before[author] = float(row["average_toxicity_before"])
-    if comments_after[author] > 0:
-        toxicity_after[author] = float(row["average_toxicity_after"])
-input_file.close()
+for author in users:
+    user = users[author]
+    comments_before[author] = user.comments_count_before
+    comments_after[author] = user.comments_count_after
+    if user.comments_count_before > 0:
+        toxicity_before[author] = user.average_toxicity_before
+    if user.comments_count_after > 0:
+        toxicity_after[author] = user.average_toxicity_after
 
 # read subreddits.csv: who belongs to each row
 members = {}    # row name -> set of authors

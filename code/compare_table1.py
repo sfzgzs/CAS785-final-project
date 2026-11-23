@@ -1,5 +1,7 @@
 import csv
 
+from user import load_user_stats
+
 # Cima et al. (2025), Table 1. For each row:
 # [core users, IN-BEFORE comments, OUT-BEFORE users, OUT-BEFORE comments, OUT-AFTER users, OUT-AFTER comments]
 PAPER = {
@@ -25,15 +27,13 @@ PAPER = {
     "baseline total": [16955, 5660926, 16937, 18480693, 16633, 13378316],
 }
 
-# read users.csv: (group, user) -> comments before / after the ban
+# read user_stats.csv: (group, user) -> comments before / after the ban
+users = load_user_stats()
 comments_before = {}
 comments_after = {}
-input_file = open("output/users.csv")
-for row in csv.DictReader(input_file):
-    author = (row["group"], row["user"])
-    comments_before[author] = int(row["comments_count_before"])
-    comments_after[author] = int(row["comments_count_after"])
-input_file.close()
+for author in users:
+    comments_before[author] = users[author].comments_count_before
+    comments_after[author] = users[author].comments_count_after
 
 # read subreddits.csv: who belongs to each row of Table 1
 members = {}            # row name -> set of authors
