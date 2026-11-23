@@ -7,3 +7,6 @@ output
 output/
 # compiled Python files, made automatically when one script imports another
 __pycache__/
+
+# the Python packages for this project (made by `make venv` from requirements.txt)
+.venv/
