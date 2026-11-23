@@ -10,10 +10,16 @@ FOLDERS = ["in-before", "out-before", "out-after", "baseline-before", "baseline-
 # weeks are counted from the first day of the data (Dec 1, 2019): days 0-6 are week 0, days 7-13 week 1, ...
 FIRST_DAY = datetime(2019, 12, 1, tzinfo=timezone.utc)
 
+# the 15 banned subreddits that Cima et al. (2025) study
+BANNED_SUBREDDITS = ["chapotraphouse", "the_donald", "darkhumorandmemes", "consumeproduct",
+                     "gendercritical", "thenewright", "soyboys", "shitneoconssay",
+                     "debatealtright", "darkjokecentral", "wojak", "hatecrimehoaxes",
+                     "ccj2", "imgoingtohellforthis2", "oandaexclusiveforum"]
+
 # the columns of output/user_stats.csv (one row per user)
 COLUMNS = ["group", "user", "comments_count_before", "average_toxicity_before", "toxicity_sd_before",
            "weeks_active_before", "subreddits_count_before", "average_score_before",
-           "comments_count_after", "average_toxicity_after"]
+           "comments_count_after", "average_toxicity_after", "commented_in_banned_before"]
 
 # the six pre-ban characteristics used for balance and matching: (column of user_stats.csv, label)
 CHARACTERISTICS = [
@@ -48,6 +54,9 @@ class User:
         self.average_score_before = None
         self.comments_count_after = 0
         self.average_toxicity_after = None
+        # ``commented_in_banned_before'' shows the user has commented in a banned subreddit before the ban
+        # this is only meaningful for baseline users only (for users from the banned group, it's evacuously true )
+        self.commented_in_banned_before = False
 
         # running totals, only used while reading the raw data (save_user_stats)
         self.total_toxicity_before = 0.0    # sum of the toxicity of the comments before the ban
@@ -79,7 +88,7 @@ class User:
     def row(self):
         return [self.group, self.name, self.comments_count_before, self.average_toxicity_before,
                 self.toxicity_sd_before, self.weeks_active_before, self.subreddits_count_before, self.average_score_before,
-                self.comments_count_after, self.average_toxicity_after]
+                self.comments_count_after, self.average_toxicity_after, self.commented_in_banned_before]
 
 
 # reads the raw data files (slow: one pass over all comments) and writes
@@ -136,6 +145,8 @@ def save_user_stats():
                     week = (date - FIRST_DAY).days // 7     # // : division without the decimals
                     user.weeks_before.add(week)
                     user.subreddits_before.add(subreddit)
+                    if subreddit in BANNED_SUBREDDITS:
+                        user.commented_in_banned_before = True
                 else:
                     user.comments_count_after += 1
                     user.total_toxicity_after += comment["toxicity"]
@@ -187,6 +198,7 @@ def load_user_stats():
         user.average_score_before = number_or_none(row["average_score_before"], float)
         user.comments_count_after = int(row["comments_count_after"])
         user.average_toxicity_after = number_or_none(row["average_toxicity_after"], float)
+        user.commented_in_banned_before = (row["commented_in_banned_before"] == "True")
         users[(user.group, user.name)] = user
     input_file.close()
     return users
