@@ -1,8 +1,9 @@
 # the raw data ignored, too heavy
 # shall be downloaded by Makefile when `make getdata`ed.
-
 data
 data/
-
+#the user_stats, subreddits, re-construction of the paper's tables all ignored
 output
 output/
+# compiled Python files, made automatically when one script imports another
+__pycache__/
