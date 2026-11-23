@@ -15,6 +15,19 @@ COLUMNS = ["group", "user", "comments_count_before", "average_toxicity_before", 
            "weeks_active_before", "subreddits_count_before", "average_score_before",
            "comments_count_after", "average_toxicity_after"]
 
+# the six pre-ban characteristics used for balance and matching: (column of user_stats.csv, label)
+CHARACTERISTICS = [
+    ("comments_count_before", "number of comments"),
+    ("weeks_active_before", "weeks with a comment"),
+    ("subreddits_count_before", "number of subreddits"),
+    ("average_score_before", "average comment score"),
+    ("average_toxicity_before", "average toxicity"),
+    ("toxicity_sd_before", "standard deviation of toxicity"),
+]
+
+# counts are log-scaled (log(1 + x)) so a few very active users don't dominate
+LOG_SCALED = ["comments_count_before", "weeks_active_before", "subreddits_count_before"]
+
 # <group>  either the string "baseline" or "banned" (based on the folder the data comes from)
 # <author>  author's id from the field "author" in the data record
 # <subreddit>  subreddit's name from the field "subreddit" in the data record
@@ -178,3 +191,15 @@ def load_user_stats():
     input_file.close()
     return users
 
+
+# the values of one characteristic for a list of users (empty ones left out, e.g. no standard deviation with one comment)
+def get_values(users_list, attribute_name):
+    values = []
+    for user in users_list:
+        value = getattr(user, attribute_name)       # the attribute of <user> whose name is in <attribute_name>
+        if value is None:
+            continue
+        if attribute_name in LOG_SCALED:
+            value = math.log(1 + value)
+        values.append(value)
+    return values
