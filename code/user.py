@@ -1,5 +1,6 @@
 import csv
 import json
+import math
 import os
 from datetime import datetime, timezone
 
@@ -10,7 +11,7 @@ FOLDERS = ["in-before", "out-before", "out-after", "baseline-before", "baseline-
 FIRST_DAY = datetime(2019, 12, 1, tzinfo=timezone.utc)
 
 # the columns of output/user_stats.csv (one row per user)
-COLUMNS = ["group", "user", "comments_count_before", "average_toxicity_before",
+COLUMNS = ["group", "user", "comments_count_before", "average_toxicity_before", "toxicity_sd_before",
            "weeks_active_before", "subreddits_count_before", "average_score_before",
            "comments_count_after", "average_toxicity_after"]
 
@@ -28,6 +29,7 @@ class User:
         # the columns of user_stats.csv (None = no comments in that period)
         self.comments_count_before = 0
         self.average_toxicity_before = None
+        self.toxicity_sd_before = None      # standard deviation of the toxicity of their comments (None if fewer than 2)
         self.weeks_active_before = None
         self.subreddits_count_before = None
         self.average_score_before = None
@@ -36,6 +38,7 @@ class User:
 
         # running totals, only used while reading the raw data (save_user_stats)
         self.total_toxicity_before = 0.0    # sum of the toxicity of the comments before the ban
+        self.total_toxicity_squared_before = 0.0    # sum of the squared toxicity (toxicity * toxicity), for the standard deviation
         self.total_score_before = 0         # sum of the scores of the comments before the ban
         self.weeks_before = set()           # weeks with a comment before the ban (a set keeps each week only once)
         self.subreddits_before = set()      # subreddits commented in before the ban
@@ -48,13 +51,21 @@ class User:
             self.weeks_active_before = len(self.weeks_before)
             self.subreddits_count_before = len(self.subreddits_before)
             self.average_score_before = self.total_score_before / self.comments_count_before
+
+        # standard deviation from the running sums: with n comments, sum s and sum of squares q,
+        # variance = (q - s * s / n) / (n - 1), and the standard deviation is its square root
+        # (needs at least 2 comments; max(..., 0) guards against tiny negative numbers from rounding)
+        n = self.comments_count_before
+        if n >= 2:
+            variance = (self.total_toxicity_squared_before - self.total_toxicity_before ** 2 / n) / (n - 1)
+            self.toxicity_sd_before = math.sqrt(max(variance, 0.0))
         if self.comments_count_after > 0:   # no comments after: this user left
             self.average_toxicity_after = self.total_toxicity_after / self.comments_count_after
 
     # one row of user_stats.csv (None is written as an empty cell)
     def row(self):
         return [self.group, self.name, self.comments_count_before, self.average_toxicity_before,
-                self.weeks_active_before, self.subreddits_count_before, self.average_score_before,
+                self.toxicity_sd_before, self.weeks_active_before, self.subreddits_count_before, self.average_score_before,
                 self.comments_count_after, self.average_toxicity_after]
 
 
@@ -104,6 +115,7 @@ def save_user_stats():
                 if period == "before":
                     user.comments_count_before += 1
                     user.total_toxicity_before += comment["toxicity"]
+                    user.total_toxicity_squared_before += comment["toxicity"] ** 2     # ** 2 : squared
                     user.total_score_before += comment["score"]
 
                     # the field "time" is in seconds since 1970 (Unix time): turn it into a date first (UTC, like FIRST_DAY)
@@ -156,6 +168,7 @@ def load_user_stats():
         user = User(row["group"], row["user"])
         user.comments_count_before = int(row["comments_count_before"])
         user.average_toxicity_before = number_or_none(row["average_toxicity_before"], float)
+        user.toxicity_sd_before = number_or_none(row["toxicity_sd_before"], float)
         user.weeks_active_before = number_or_none(row["weeks_active_before"], int)
         user.subreddits_count_before = number_or_none(row["subreddits_count_before"], int)
         user.average_score_before = number_or_none(row["average_score_before"], float)
