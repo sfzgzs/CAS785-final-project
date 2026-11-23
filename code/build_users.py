@@ -1,37 +1,29 @@
-
 import csv
 import json
 import os
 
 PATH = "data/zenodo_14034510/"
 FOLDERS = ["in-before", "out-before", "out-after", "baseline-before", "baseline-after"]
-BASELINE_SUBREDDITS = ["askreddit", "worldnews", "politics"]
 
-# ``comments_count_before'' dictionary: (<group>, <author>) -> the number of comments of <author> before the ban
-# <group> is  either the string "baseline" or "banned" (based on the folder the data comes from)
-# <author>  author's id from the field "author" in the data record
-comments_count_before = {}
-
-# ``total_toxicity_before'' dictionary: (<group>, <author>) -> the avergae toxicity of comments of <author> before the ban
-# <group> is  either the string "baseline" or "banned" (based on the folder the data comes from)
-# <author>  author's id from the field "author" in the data record
-total_toxicity_before = {}
-
-# ``comments_count_after'' dictionary: (<group>, <author>) -> the number of comments of <author> before the ban
-# <group> is  either the string "baseline" or "banned" (based on the folder the data comes from)
-# <author>  author's id from the field "author" in the data record
-
-comments_count_after = {}
-
-# ``total_toxicity_after'' dictionary: (<group>, <author>) -> the avergae toxicity of comments of <author> after the ban
-# <group> is  either the string "baseline" or "banned" (based on the folder the data comes from)
-# <author>  author's id from the field "author" in the data record
-total_toxicity_after = {}
-
-# (<group>, <author>, <subreddit>) -> comments count inside that subreddit before the ban
-# <group> is  either the string "baseline" or "banned" (based on the folder the data comes from)
+# in all the dictionaries below:
+# <group>  either the string "baseline" or "banned" (based on the folder the data comes from)
 # <author>  author's id from the field "author" in the data record
 # <subreddit>  subreddit's name from the field "subreddit" in the data record
+
+# ``comments_count_before'' dictionary: (<group>, <author>) -> the number of comments of <author> before the ban
+comments_count_before = {}
+
+# ``total_toxicity_before'' dictionary: (<group>, <author>) -> the sum of the toxicity of comments of <author> before the ban
+# (divided by the number of comments at the end, to get the average)
+total_toxicity_before = {}
+
+# ``comments_count_after'' dictionary: (<group>, <author>) -> the number of comments of <author> after the ban
+comments_count_after = {}
+
+# ``total_toxicity_after'' dictionary: (<group>, <author>) -> the sum of the toxicity of comments of <author> after the ban
+total_toxicity_after = {}
+
+# ``subreddit_comments_count'' dictionary: (<group>, <author>, <subreddit>) -> comments count inside that subreddit before the ban
 subreddit_comments_count = {}
 
 for folder in FOLDERS:
@@ -56,11 +48,11 @@ for folder in FOLDERS:
             comment = json.loads(line)
             subreddit = comment["subreddit"].lower()
 
-            if folder == "in-before" or (folder == "baseline-before" and subreddit in BASELINE_SUBREDDITS):
+            # in-before: comments inside the banned subreddits, they tell us who belongs to which subreddit
+            # (the baseline files have no comments inside r/askreddit, r/worldnews or r/politics)
+            if folder == "in-before":
                 key = (group, comment["author"], subreddit)
                 subreddit_comments_count[key] = subreddit_comments_count.get(key, 0) + 1
-
-            if folder == "in-before":
                 continue
 
             author = (group, comment["author"])
@@ -81,7 +73,7 @@ authors.update(comments_count_after)
 
 os.makedirs("output", exist_ok=True)
 
-# aggregate results per author saved in  (output/users.csv)
+# aggregate results per author saved in (output/users.csv)
 output_file = open("output/users.csv", "w", newline="")
 writer = csv.writer(output_file)
 writer.writerow(["group", "user", "comments_count_before", "average_toxicity_before",

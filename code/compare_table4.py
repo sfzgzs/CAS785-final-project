@@ -1,14 +1,14 @@
 import csv
 import statistics
 
-# Cima et al. (2025), Table 4. For each row:
+# Cima et al. (2025), Table 4. for each row:
 # [mean: ABA vs. BEF, mean: BEF vs. AFT (DiD), stdev: ABA vs. BEF, stdev: BEF vs. AFT]
-# ABA = users who left (before the ban), BEF / AFT = users who stayed, before / after the ban.
-# Every column is a simple subtraction (stayed minus left, after minus before), except
+# ABA = users who left (before the ban), BEF / AFT = users who stayed, before / after the ban
+# every column is a simple subtraction (stayed minus left, after minus before), except
 # "mean: BEF vs. AFT", which is the Difference-in-Differences:
-#   (change of this row's users) minus (change of the whole baseline group).
-# The paper has no DiD for the baseline rows (None).
-# We leave out the significance stars (t-tests and F-tests) for now.
+#   (change of this row's users) minus (change of the whole baseline group)
+# the paper has no DiD for the baseline rows (None)
+# significance stars (t-tests and F-tests) left out for now
 PAPER = {
     "chapotraphouse": [-0.018, -0.005, -0.047, 0.012],
     "the_donald": [-0.018, -0.005, -0.046, 0.040],
@@ -32,7 +32,7 @@ PAPER = {
     "baseline total": [-0.025, None, 0.037, 0.007],
 }
 
-# read table 1: (group, user) -> comments and average toxicity before / after the ban
+# read users.csv: (group, user) -> comments and average toxicity before / after the ban
 comments_before = {}
 comments_after = {}
 toxicity_before = {}
@@ -48,7 +48,7 @@ for row in csv.DictReader(input_file):
         toxicity_after[author] = float(row["average_toxicity_after"])
 input_file.close()
 
-# read table 2: who belongs to each row
+# read subreddits.csv: who belongs to each row
 members = {}    # row name -> set of authors
 input_file = open("output/subreddits.csv")
 for row in csv.DictReader(input_file):
@@ -59,16 +59,16 @@ for row in csv.DictReader(input_file):
         members[name].add(author)
 input_file.close()
 
-# The dataset has no comments inside r/askreddit, r/worldnews or r/politics,
-# so the baseline subreddit rows stay empty and the baseline total is every baseline user.
+# the released data has no comments inside r/askreddit, r/worldnews or r/politics:
+# those rows are "-", and the baseline total is every baseline user
 members["baseline total"] = set()
 for author in comments_before:
     if author[0] == "baseline":
         members["baseline total"].add(author)
 
 
+# users of one row who commented before the ban: those who left, and those who stayed
 def split_users(name):
-    """Users of one row who commented before the ban: those who left, and those who stayed."""
     left = []
     stayed = []
     for author in members.get(name, set()):
@@ -81,15 +81,15 @@ def split_users(name):
     return left, stayed
 
 
+# mean toxicity after minus before, every user counts once
 def change_per_user(stayed):
-    """Mean toxicity after minus before; every user counts once."""
     before = statistics.mean([toxicity_before[a] for a in stayed])
     after = statistics.mean([toxicity_after[a] for a in stayed])
     return after - before
 
 
+# mean toxicity after minus before, every comment counts once (active users count more)
 def change_per_comment(stayed):
-    """Mean toxicity after minus before; every comment counts once (active users count more)."""
     total_before = 0.0
     count_before = 0
     total_after = 0.0
@@ -108,8 +108,8 @@ def cell(value):
     return str(round(value, 3))
 
 
+# one cell: the number once if it's the same as the paper's, otherwise "ours / paper"
 def compare(ours, paper):
-    """One cell: the number once if it's the same as the paper's, otherwise "ours / paper"."""
     if cell(ours) == cell(paper):
         return cell(ours)
     return cell(ours) + " / " + cell(paper)

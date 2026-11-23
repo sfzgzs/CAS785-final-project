@@ -1,4 +1,3 @@
-
 import csv
 
 # Cima et al. (2025), Table 1. For each row:
@@ -26,7 +25,7 @@ PAPER = {
     "baseline total": [16955, 5660926, 16937, 18480693, 16633, 13378316],
 }
 
-# read table 1: (group, user) -> comments before / after the ban
+# read users.csv: (group, user) -> comments before / after the ban
 comments_before = {}
 comments_after = {}
 input_file = open("output/users.csv")
@@ -36,7 +35,7 @@ for row in csv.DictReader(input_file):
     comments_after[author] = int(row["comments_count_after"])
 input_file.close()
 
-# read table 2: who belongs to each row of Table 1
+# read subreddits.csv: who belongs to each row of Table 1
 members = {}            # row name -> set of authors
 inside_comments = {}    # row name -> comments inside the subreddit(s)
 input_file = open("output/subreddits.csv")

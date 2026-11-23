@@ -1,10 +1,10 @@
 import csv
 import statistics
 
-# Cima et al. (2025), Table 3. For each row:
+# Cima et al. (2025), Table 3. for each row:
 # [left: users, mean, stdev,  stayed: users, mean before, stdev before, mean after, stdev after]
-# "left" = commented before the ban but not after; "stayed" = commented before and after.
-# Mean and stdev are taken over users (each user's average toxicity counts once).
+# "left" = commented before the ban but not after, "stayed" = commented before and after
+# mean and stdev are taken over users (each user's average toxicity counts once)
 PAPER = {
     "chapotraphouse": [886, 0.163, 0.123, 8319, 0.145, 0.084, 0.138, 0.094],
     "the_donald": [987, 0.163, 0.122, 3145, 0.145, 0.081, 0.145, 0.113],
@@ -28,7 +28,7 @@ PAPER = {
     "baseline total": [304, 0.145, 0.096, 16633, 0.120, 0.067, 0.119, 0.073],
 }
 
-# read table 1: (group, user) -> comments and average toxicity before / after the ban
+# read users.csv: (group, user) -> comments and average toxicity before / after the ban
 comments_before = {}
 comments_after = {}
 toxicity_before = {}
@@ -44,7 +44,7 @@ for row in csv.DictReader(input_file):
         toxicity_after[author] = float(row["average_toxicity_after"])
 input_file.close()
 
-# read table 2: who belongs to each row
+# read subreddits.csv: who belongs to each row
 members = {}    # row name -> set of authors
 input_file = open("output/subreddits.csv")
 for row in csv.DictReader(input_file):
@@ -56,30 +56,30 @@ for row in csv.DictReader(input_file):
         members[name].add(author)
 input_file.close()
 
-# The dataset has no comments inside r/askreddit, r/worldnews or r/politics,
-# so the baseline subreddit rows stay empty and the baseline total is every baseline user.
+# the released data has no comments inside r/askreddit, r/worldnews or r/politics:
+# those rows are "-", and the baseline total is every baseline user
 members["baseline total"] = set()
 for author in comments_before:
     if author[0] == "baseline":
         members["baseline total"].add(author)
 
 
+# sample standard deviation (empty if there are fewer than 2 values)
 def stdev(values):
-    """Sample standard deviation; empty if there are fewer than 2 values."""
     if len(values) < 2:
         return ""
     return statistics.stdev(values)
 
 
+# decimals rounded to 3 places, like the paper
 def cell(value):
-    """Round decimals to 3 places so they look like the paper's."""
     if isinstance(value, float):
         return str(round(value, 3))
     return str(value)
 
 
+# one cell: the number once if it's the same as the paper's, otherwise "ours / paper"
 def compare(ours, paper):
-    """One cell: the number once if it's the same as the paper's, otherwise "ours / paper"."""
     if cell(ours) == cell(paper):
         return cell(ours)
     return cell(ours) + " / " + cell(paper)
