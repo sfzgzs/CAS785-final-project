@@ -1,4 +1,11 @@
-.PHONY: all getdata venv users table1 table3 table4 balance match
+.PHONY: all getdata getscores rescore venv users table1 table3 table4 balance match
+
+# if a command fails (for example a download stops halfway), delete its half-made file,
+# so the next ``make'' starts that file again instead of using it
+.DELETE_ON_ERROR:
+
+# where our two extra scores per comment (toxicity and offensiveness) are published (a release of our GitHub repo)
+SCORES_URL = https://github.com/sfzgzs/CAS785-final-project/releases/download/scores-v1
 
 # ``all'': the three comparison tables (plain ``make'' runs this, since it's the first target)
 all: output/table1_compare.md output/table3.md output/table4.md output/balance.md
@@ -12,6 +19,9 @@ balance: output/balance.md
 match: output/matches.csv
 
 getdata: data/zenodo_14034510/out-before data/zenodo_14034510/out-after data/zenodo_14034510/baseline-before data/zenodo_14034510/baseline-after data/zenodo_14034510/in-before
+
+# ``getscores'': downloads our two extra scores per comment (computed once with ``make rescore'' on a GPU)
+getscores: data/scores_toxicity data/scores_offensive
 
 # ---------- Python packages (numpy, scipy) ----------
 # a virtual environment: a folder (.venv) with its own Python and the packages from requirements.txt
@@ -91,3 +101,37 @@ output/balance.md: code/balance.py code/user.py code/utils.py output/user_stats.
 # uses numpy and scipy, so it runs with the Python of the virtual environment (.venv/bin/python)
 output/matches.csv: code/match.py code/user.py output/user_stats.csv .venv
 	.venv/bin/python code/match.py
+
+# ---------- our two extra scores per comment (downloaded) ----------
+# one zip per model, with one file per monthly data file (author,score per comment, in the order of the data)
+data/scores_toxicity.zip:
+	mkdir -p data
+	curl -L --fail -o data/scores_toxicity.zip "$(SCORES_URL)/scores_toxicity.zip"
+
+data/scores_toxicity: data/scores_toxicity.zip
+	unzip -o data/scores_toxicity.zip -d data
+	touch data/scores_toxicity
+
+data/scores_offensive.zip:
+	mkdir -p data
+	curl -L --fail -o data/scores_offensive.zip "$(SCORES_URL)/scores_offensive.zip"
+
+data/scores_offensive: data/scores_offensive.zip
+	unzip -o data/scores_offensive.zip -d data
+	touch data/scores_offensive
+
+# ---------- computing the two extra scores again (optional, not part of ``make'') ----------
+# needs an NVIDIA GPU: about 4 hours per model on a slice of an H100, much longer without a good GPU
+# (to compute them instead of downloading them, delete data/scores_toxicity and data/scores_offensive first:
+#  months that already have a scores file are skipped)
+# on a Slurm cluster, use rescore/download.sh and rescore/job.sh instead (see the README)
+rescore: .venv-rescore data/zenodo_14034510/out-before.zip data/zenodo_14034510/out-after.zip data/zenodo_14034510/baseline-before.zip data/zenodo_14034510/baseline-after.zip
+	.venv-rescore/bin/python rescore/download_model.py
+	.venv-rescore/bin/python rescore/score_comments.py toxicity
+	.venv-rescore/bin/python rescore/score_comments.py offensive
+
+# a second virtual environment, with torch and transformers (large, so only made for ``make rescore'')
+.venv-rescore: rescore/requirements.txt
+	python3 -m venv .venv-rescore
+	.venv-rescore/bin/pip install -r rescore/requirements.txt
+	touch .venv-rescore

@@ -16,11 +16,48 @@ make getdata
 
 This only downloads and unzips the files that are not already in `data/zenodo_14034510/`.
 
+## Two extra scores per comment
+
+The dataset gives each comment a toxicity score from Detoxify. As a check, we scored every comment again with two other published models from Hugging Face:
+
+- `s-nlp/roberta_toxicity_classifier`: the probability that the comment is toxic
+- `cardiffnlp/twitter-roberta-base-offensive`: the probability that the comment is offensive
+
+We scored the 43,368,435 comments of `out-before`, `out-after`, `baseline-before` and `baseline-after` (`in-before` is not needed). Computing them needs a GPU (each model took 3 h 50 min on a 20 GB slice of an H100), so they are **not** computed by `make`. Instead, we published them as a [release of this repo](https://github.com/sfzgzs/CAS785-final-project/releases/tag/scores-v1), and
+
+```bash
+make getscores
+```
+
+downloads them into `data/scores_toxicity/` and `data/scores_offensive/`: one file per monthly data file, with one line per comment (`author,score`) in the same order as the data file. Only the baseline files have a comment id, so we keep the author to check that the two files line up.
+
+To compute them again instead (optional), delete those two folders and run, on a machine with an NVIDIA GPU:
+
+```bash
+make rescore
+```
+
+It installs `torch` and `transformers` in a second virtual environment (`.venv-rescore`, from `rescore/requirements.txt`), downloads the two models into `data/models/` and the four zip files, and scores the comments straight from the zip files. We ran it on a Slurm cluster (Fir, Digital Research Alliance of Canada) instead, from the top folder of the repo:
+
+```bash
+bash rescore/download.sh                          # once, on the login node
+sbatch --time=00:20:00 rescore/job.sh toxicity test   # first 20,000 comments, prints the speed
+sbatch rescore/job.sh toxicity                    # every comment
+sbatch rescore/job.sh offensive
+```
+
+Comments longer than 128 tokens are cut to their first 128 tokens. For the offensive model, user names and links are replaced by `@user` and `http` first, as its model card recommends.
+
 ## Contents of the repo
 
 - `docs/`: the survey, the proposal, and the slides of the two lightning talks
 - `code/`: the code that reproduces the Cima et al. (2025) study (in progress)
-- `Makefile`: downloads and unzips the data (`make getdata`)
+- `rescore/`: the code that computed the two extra scores per comment (on a GPU)
+- `Makefile`: downloads and unzips the data (`make getdata`), downloads the extra scores (`make getscores`) or computes them again (`make rescore`)
+
+## Use of AI assistants
+
+The scripts in `rescore/` (computing the two extra scores on a Slurm cluster) were written with Claude Code (Anthropic), an AI coding assistant. It also helped write and debug the rest of the code and the Makefile. We tested and checked all of it.
 
 ## References
 
