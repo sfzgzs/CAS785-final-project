@@ -4,6 +4,10 @@
 # so the next ``make'' starts that file again instead of using it
 .DELETE_ON_ERROR:
 
+# downloads: each zip is first saved as <name>.zip.part and only renamed to <name>.zip once it is complete,
+# so a download that stops halfway never looks finished (run ``make'' again and curl continues it: -C -)
+# if a zip is already there, it is not downloaded again: ``make'' just unzips it
+
 # where our two extra scores per comment (toxicity and offensiveness) are published (a release of our GitHub repo)
 SCORES_URL = https://github.com/sfzgzs/CAS785-final-project/releases/download/scores-v1
 
@@ -39,7 +43,8 @@ venv: .venv
 # ---------- out-before ----------
 data/zenodo_14034510/out-before.zip:
 	mkdir -p data/zenodo_14034510
-	curl -L -o data/zenodo_14034510/out-before.zip "https://zenodo.org/records/14034510/files/out-before.zip?download=1"
+	curl -L --fail -C - -o data/zenodo_14034510/out-before.zip.part "https://zenodo.org/records/14034510/files/out-before.zip?download=1"
+	mv data/zenodo_14034510/out-before.zip.part data/zenodo_14034510/out-before.zip
 
 data/zenodo_14034510/out-before: data/zenodo_14034510/out-before.zip
 	unzip -o data/zenodo_14034510/out-before.zip -d data/zenodo_14034510 -x '__MACOSX/*'
@@ -48,7 +53,8 @@ data/zenodo_14034510/out-before: data/zenodo_14034510/out-before.zip
 # ---------- out-after ----------
 data/zenodo_14034510/out-after.zip:
 	mkdir -p data/zenodo_14034510
-	curl -L -o data/zenodo_14034510/out-after.zip "https://zenodo.org/records/14034510/files/out-after.zip?download=1"
+	curl -L --fail -C - -o data/zenodo_14034510/out-after.zip.part "https://zenodo.org/records/14034510/files/out-after.zip?download=1"
+	mv data/zenodo_14034510/out-after.zip.part data/zenodo_14034510/out-after.zip
 
 data/zenodo_14034510/out-after: data/zenodo_14034510/out-after.zip
 	unzip -o data/zenodo_14034510/out-after.zip -d data/zenodo_14034510 -x '__MACOSX/*'
@@ -57,7 +63,8 @@ data/zenodo_14034510/out-after: data/zenodo_14034510/out-after.zip
 # ---------- baseline-before ----------
 data/zenodo_14034510/baseline-before.zip:
 	mkdir -p data/zenodo_14034510
-	curl -L -o data/zenodo_14034510/baseline-before.zip "https://zenodo.org/records/14034510/files/baseline-before.zip?download=1"
+	curl -L --fail -C - -o data/zenodo_14034510/baseline-before.zip.part "https://zenodo.org/records/14034510/files/baseline-before.zip?download=1"
+	mv data/zenodo_14034510/baseline-before.zip.part data/zenodo_14034510/baseline-before.zip
 
 data/zenodo_14034510/baseline-before: data/zenodo_14034510/baseline-before.zip
 	unzip -o data/zenodo_14034510/baseline-before.zip -d data/zenodo_14034510 -x '__MACOSX/*'
@@ -66,7 +73,8 @@ data/zenodo_14034510/baseline-before: data/zenodo_14034510/baseline-before.zip
 # ---------- baseline-after ----------
 data/zenodo_14034510/baseline-after.zip:
 	mkdir -p data/zenodo_14034510
-	curl -L -o data/zenodo_14034510/baseline-after.zip "https://zenodo.org/records/14034510/files/baseline-after.zip?download=1"
+	curl -L --fail -C - -o data/zenodo_14034510/baseline-after.zip.part "https://zenodo.org/records/14034510/files/baseline-after.zip?download=1"
+	mv data/zenodo_14034510/baseline-after.zip.part data/zenodo_14034510/baseline-after.zip
 
 data/zenodo_14034510/baseline-after: data/zenodo_14034510/baseline-after.zip
 	unzip -o data/zenodo_14034510/baseline-after.zip -d data/zenodo_14034510 -x '__MACOSX/*'
@@ -75,7 +83,8 @@ data/zenodo_14034510/baseline-after: data/zenodo_14034510/baseline-after.zip
 # ---------- in-before ----------
 data/zenodo_14034510/in-before.zip:
 	mkdir -p data/zenodo_14034510
-	curl -L -o data/zenodo_14034510/in-before.zip "https://zenodo.org/records/14034510/files/in-before.zip?download=1"
+	curl -L --fail -C - -o data/zenodo_14034510/in-before.zip.part "https://zenodo.org/records/14034510/files/in-before.zip?download=1"
+	mv data/zenodo_14034510/in-before.zip.part data/zenodo_14034510/in-before.zip
 
 data/zenodo_14034510/in-before: data/zenodo_14034510/in-before.zip
 	unzip -o data/zenodo_14034510/in-before.zip -d data/zenodo_14034510 -x '__MACOSX/*'
@@ -119,7 +128,8 @@ output/matches.csv: code/match.py code/user.py output/user_stats.csv .venv
 # one zip per model, with one file per monthly data file (author,score per comment, in the order of the data)
 data/scores_toxicity.zip:
 	mkdir -p data
-	curl -L --fail -o data/scores_toxicity.zip "$(SCORES_URL)/scores_toxicity.zip"
+	curl -L --fail -C - -o data/scores_toxicity.zip.part "$(SCORES_URL)/scores_toxicity.zip"
+	mv data/scores_toxicity.zip.part data/scores_toxicity.zip
 
 data/scores_toxicity: data/scores_toxicity.zip
 	unzip -o data/scores_toxicity.zip -d data
@@ -127,7 +137,8 @@ data/scores_toxicity: data/scores_toxicity.zip
 
 data/scores_offensive.zip:
 	mkdir -p data
-	curl -L --fail -o data/scores_offensive.zip "$(SCORES_URL)/scores_offensive.zip"
+	curl -L --fail -C - -o data/scores_offensive.zip.part "$(SCORES_URL)/scores_offensive.zip"
+	mv data/scores_offensive.zip.part data/scores_offensive.zip
 
 data/scores_offensive: data/scores_offensive.zip
 	unzip -o data/scores_offensive.zip -d data
