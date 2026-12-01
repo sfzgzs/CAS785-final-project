@@ -1,4 +1,4 @@
-.PHONY: all getdata getscores rescore venv users table1 table3 table4 balance match effects resentful
+.PHONY: all getdata getscores rescore venv users table1 table3 table4 balance match effects resentful scores
 
 # if a command fails (for example a download stops halfway), delete its half-made file,
 # so the next ``make'' starts that file again instead of using it
@@ -11,12 +11,13 @@
 # where our two extra scores per comment (toxicity and offensiveness) are published (a release of our GitHub repo)
 SCORES_URL = https://github.com/sfzgzs/CAS785-final-project/releases/download/scores-v1
 
-# ``all'': the three comparison tables, balance (RQ1), effects (RQ2) and resentful users (RQ3)
+# ``all'': the three comparison tables, balance (RQ1), effects (RQ2), resentful users (RQ3),
+# and the check with our two extra scores per comment
 # (plain ``make'' runs this, since it's the first target)
-all: output/table1_compare.md output/table3.md output/table4.md output/balance.md output/effects.md output/resentful.md
+all: output/table1_compare.md output/table3.md output/table4.md output/balance.md output/effects.md output/resentful.md output/scores.md
 
 # short names: ``make users'', ``make table1'', ``make table3'', ``make table4'', ``make balance'', ``make match'',
-# ``make effects'', ``make resentful''
+# ``make effects'', ``make resentful'', ``make scores''
 users: output/user_stats.csv output/subreddits.csv
 table1: output/table1_compare.md
 table3: output/table3.md
@@ -25,6 +26,7 @@ balance: output/balance.md
 match: output/matches.csv
 effects: output/effects.md
 resentful: output/resentful.md
+scores: output/scores.md
 
 getdata: data/zenodo_14034510/out-before data/zenodo_14034510/out-after data/zenodo_14034510/baseline-before data/zenodo_14034510/baseline-after data/zenodo_14034510/in-before
 
@@ -118,6 +120,15 @@ output/effects.md: code/effects.py code/user.py code/utils.py output/user_stats.
 # ---------- resentful users (RQ3) ----------
 output/resentful.md: code/resentful.py code/user.py code/utils.py output/user_stats.csv output/matches.csv
 	python3 code/resentful.py
+
+# ---------- the check with our two extra scores per comment ----------
+# save_user_scores.py reads the extra scores next to the data (slow, like save_user_stats.py)
+output/user_scores.csv: code/save_user_scores.py code/user.py data/scores_toxicity data/scores_offensive data/zenodo_14034510/out-before data/zenodo_14034510/out-after data/zenodo_14034510/baseline-before data/zenodo_14034510/baseline-after
+	python3 code/save_user_scores.py
+
+# compare_scores.py: averages and effects with each score and matching method (1000 resamples per score: a few minutes)
+output/scores.md: code/compare_scores.py code/user.py code/utils.py output/user_stats.csv output/user_scores.csv output/matches.csv
+	python3 code/compare_scores.py
 
 # ---------- matching (M1, M2) ----------
 # uses numpy and scipy, so it runs with the Python of the virtual environment (.venv/bin/python)

@@ -57,7 +57,7 @@ Comments longer than 128 tokens are cut to their first 128 tokens. For the offen
 
 ## Use of AI assistants
 
-The scripts in `rescore/` (computing the two extra scores on a Slurm cluster) were written with Claude Code (Anthropic), an AI coding assistant. It also helped write and debug the rest of the code and the Makefile. We tested and checked all of it.
+The scripts in `rescore/` (computing the two extra scores on a Slurm cluster) were written with Claude Code (Anthropic), an AI coding assistant. We did not check the extra scores ourselves. Claude Code also helped write and debug the rest of the code and the Makefile.
 
 ## References
 

@@ -113,7 +113,9 @@ def save_user_stats():
 
         folder_path = PATH + folder + "/"
 
-        for file_name in os.listdir(folder_path):
+        # sorted(...): the files in the same order on every computer (Dec, Jan, ...), so the users are always saved
+        # in the same order, and the random steps later (M1's random order, the resampling) give the same results
+        for file_name in sorted(os.listdir(folder_path)):
             if not file_name.startswith(folder):    # skips .DS_Store
                 continue
 
